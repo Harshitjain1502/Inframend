@@ -1900,6 +1900,7 @@ table{font-size:13px}th{height:42px}td{height:58px}.table-scroll tbody tr{transi
 .inspection-workspace .workflow-notice.demo > span { color: #916520; }
 .inspection-workspace .panel-head p { margin-top: 6px; color: var(--work-muted); font-size: 12px; }
 .inspection-workspace .evidence-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(270px, .95fr); align-items: start; gap: 18px; }
+.inspection-workspace .evidence-upload { width: min(100%, 850px); margin: 0 auto; }
 .inspection-workspace .dropzone { min-height: 320px; border: 1px dashed #becdc1; border-radius: 7px; background: #f7faf7; }
 .inspection-workspace .dropzone::before { display: none; }
 .inspection-workspace .dropzone > input[type="file"] { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; overflow: hidden; }
@@ -1928,6 +1929,11 @@ table{font-size:13px}th{height:42px}td{height:58px}.table-scroll tbody tr{transi
 .inspection-workspace .annotation-box.drawing-box { border-color: #285f40; border-style: dashed; background: rgba(75, 146, 96, .08); }
 .inspection-workspace .annotation-box > span { position: absolute; top: -19px; left: -2px; padding: 2px 4px; color: #fff; background: #378e5a; font: 8px var(--mono); white-space: nowrap; }
 .inspection-workspace .findings-panel { min-width: 0; padding: 12px; border: 1px solid var(--work-border); border-radius: 7px; background: #fbfcfb; }
+.inspection-workspace .review-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8e3; }
+.inspection-workspace .workspace-subhead { color: #52675a; font: 8px var(--mono); letter-spacing: .3px; }
+.inspection-workspace .review-fields label { display: grid; gap: 4px; color: var(--work-muted); font-size: 9px; }
+.inspection-workspace .review-fields input,.inspection-workspace .review-fields select,.inspection-workspace .review-fields textarea { min-height: 34px; padding: 6px 7px; font-size: 10px; }
+.inspection-workspace .review-fields input[type="range"] { min-height: 22px; padding: 0; accent-color: #356b46; }
 .inspection-workspace .findings-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .inspection-workspace .findings-header > div { display: flex; align-items: center; gap: 8px; color: #42554a; font: 9px var(--mono); }
 .inspection-workspace .findings-header strong { color: #1d3426; font-size: 15px; }
@@ -1961,6 +1967,10 @@ table{font-size:13px}th{height:42px}td{height:58px}.table-scroll tbody tr{transi
 .inspection-workspace .factor-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e7ece8; color: #5d6c62; font-size: 10px; }
 .inspection-workspace .factor-row b { color: #293c30; font-family: var(--mono); }
 .inspection-workspace .priority-breakdown > small { color: var(--work-muted); font-size: 9px; line-height: 1.45; }
+.inspection-workspace .verification-summary { display: grid; grid-template-columns: minmax(0,1fr) 270px; gap: 18px; align-items: start; }
+.inspection-workspace .verification-summary > dl { display: grid; grid-template-columns: minmax(120px,.8fr) minmax(180px,1.2fr); gap: 9px 12px; margin: 0; }
+.inspection-workspace .verification-summary dt { color: var(--work-muted); font-size: 11px; }
+.inspection-workspace .verification-summary dd { margin: 0; color: var(--work-text); font-size: 11px; overflow-wrap: anywhere; }
 .inspection-workspace .save-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
 .inspection-workspace .save-summary > div { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--work-border); border-radius: 6px; background: #fafbfa; }
 .inspection-workspace .save-summary span { color: var(--work-muted); font-size: 10px; }
@@ -2010,6 +2020,7 @@ table{font-size:13px}th{height:42px}td{height:58px}.table-scroll tbody tr{transi
 @media (max-width: 900px) {
   .inspection-workspace .evidence-layout,.inspection-workspace .findings-layout { grid-template-columns: minmax(0,1fr); }
   .inspection-workspace .verification-grid { grid-template-columns: minmax(0,1fr); }
+  .inspection-workspace .verification-summary { grid-template-columns: minmax(0,1fr); }
   .inspection-workspace .priority-breakdown { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .inspection-workspace .priority-breakdown > div { grid-row: span 2; }
   .operational-detail { grid-template-columns: minmax(0,1fr); }
@@ -2056,6 +2067,23 @@ body .app-shell aside nav a { color: #c0c8c1; }
 body .app-shell aside nav a:hover { color: #fffefa; background: #303934; }
 body .app-shell aside nav a.active { color: #d3ead7; background: #35463a; box-shadow: inset 3px 0 #8cb894; }
 body .app-shell aside .collapse { color: #d6ddd6; border-color: #46514a; }
+body .app-shell aside.planner-controls,
+body .app-shell aside.priority-breakdown {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0;
+  display: grid !important;
+  overflow: visible !important;
+  border: 1px solid var(--work-border);
+  border-radius: 3px;
+  background: #fffefa !important;
+  color: var(--work-text);
+  box-shadow: none;
+  backdrop-filter: none;
+}
 body .app-shell .app-main { background: var(--work-bg); }
 body .app-shell .app-header { min-height: 78px; background: #fffefa; border-bottom-color: var(--work-border); box-shadow: none; }
 body .app-shell .app-header h1 { margin-top: 3px; font-size: 22px; font-weight: 600; }
@@ -2150,6 +2178,9 @@ body .app-shell .priority-label.medium { color: #7c6126; }
 .field-home .home-record-preview dd { margin: 0; color: #303932; text-align: right; overflow-wrap: anywhere; }
 .field-home .demo-disclosure { display: block; margin: 0 0 8px; color: #7d6433; font-size: 8px; }
 .field-home .record-open { display: inline-flex; align-items: center; gap: 5px; color: #356b46; font-size: 10px; }
+body .app-shell .table-scroll td:nth-child(2) { min-width: 150px; max-width: 240px; white-space: normal; overflow-wrap: anywhere; }
+body .app-shell .detail-title-row h2,
+.field-home .home-record-preview h2 { overflow-wrap: anywhere; }
 
 @media (max-width: 880px) {
   .field-home .home-intro { grid-template-columns: minmax(0,1fr) 300px; gap: 20px; padding-inline: 22px; }

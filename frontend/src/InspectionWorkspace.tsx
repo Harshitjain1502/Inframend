@@ -230,24 +230,18 @@ export default function InspectionWorkspace() {
       {notice && <div className={`workflow-notice ${demoMode ? 'demo' : ''}`}><span>{demoMode ? 'DEMO MODE' : model?.ready ? 'MODEL STATUS' : 'INSPECTION'}</span>{notice}</div>}
 
       {step === 0 && <section className="wizard-panel">
-        <div className="panel-head"><div><span>STEP 01 · EVIDENCE</span><h2>Start an inspection</h2><p>Upload a road photo, then identify where and when it was inspected.</p></div></div>
-        <div className="evidence-layout">
+        <div className="panel-head"><div><span>STEP 01 · EVIDENCE</span><h2>Upload road photo</h2><p>Use the road image that the inspector will review.</p></div></div>
+        <div className="evidence-upload">
           <div className={`dropzone ${preview ? 'has-image' : ''}`} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); chooseFile(event.dataTransfer.files[0]) }}>
             <input id="road-photo" type="file" accept="image/jpeg,image/png" onChange={event => chooseFile(event.target.files?.[0])} />
             {preview ? <><img src={preview} alt="Selected road evidence" /><div className="image-actions"><label className="btn secondary" htmlFor="road-photo"><ImagePlus size={15} /> Replace photo</label><button className="btn danger" type="button" onClick={() => { setFile(null); setPreview(''); setOriginal(''); setFindings([]) }}><Trash2 size={15} /> Remove</button></div></> : <label className="upload-prompt" htmlFor="road-photo"><UploadCloud size={30} /><strong>Choose or drop a road photo</strong><span>JPG or PNG · up to 10 MB</span><small>Only the uploaded road image is used for findings.</small></label>}
           </div>
-          <div className="form-grid evidence-fields">
-            <label>Road name *<input value={form.road_name} onChange={event => setForm({ ...form, road_name: event.target.value })} placeholder="e.g. NH-48 service lane" required /></label>
-            <label>Location / ward *<input value={form.locality} onChange={event => setForm({ ...form, locality: event.target.value })} placeholder="Area, city or ward" required /></label>
-            <label>Inspection date *<input type="date" value={form.inspection_date} onChange={event => setForm({ ...form, inspection_date: event.target.value })} required /></label>
-            <label className="span-2">Inspector notes<textarea value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} placeholder="Weather, lane direction, nearby landmark…" rows={3} /></label>
-          </div>
         </div>
-        <div className="wizard-actions"><button className="btn secondary" disabled={!file || !form.road_name.trim() || !form.locality.trim() || !form.inspection_date || saving} onClick={() => saveInspection('Pending')}>Save draft</button><span className="field-note">* Photo, road, location and date required</span><button className="btn primary" disabled={!file || !form.road_name.trim() || !form.locality.trim() || !form.inspection_date} onClick={() => setStep(1)}>Continue to findings <ChevronRight size={16} /></button></div>
+        <div className="wizard-actions"><span className="field-note">JPG or PNG · maximum 10 MB</span><button className="btn primary" disabled={!file} onClick={() => setStep(1)}>Continue to review <ChevronRight size={16} /></button></div>
       </section>}
 
       {step === 1 && <section className="wizard-panel">
-        <div className="panel-head"><div><span>STEP 02 · REVIEW</span><h2>Inspect the road image</h2><p>Model boxes use actual inference. Draw additional regions directly on this photo.</p></div><span className={`model-pill ${model?.ready ? 'ready' : 'manual'}`}>{model?.ready ? 'MODEL READY' : 'MANUAL REVIEW'}</span></div>
+        <div className="panel-head"><div><span>STEP 02 · REVIEW</span><h2>Inspect the road image</h2><p>Model boxes use actual inference. Draw additional regions directly on this photo.</p></div><span className={`model-pill ${model?.ready && !demoMode ? 'ready' : 'manual'}`}>{demoMode ? 'MANUAL DEMO MODE' : model?.ready ? 'MODEL READY' : 'MANUAL REVIEW'}</span></div>
         <div className="findings-layout">
           <div>
             <div className="annotation-tools"><label>Finding type<select value={form.damage_type} onChange={event => setForm({ ...form, damage_type: event.target.value })}>{damageTypes.map(type => <option key={type}>{type}</option>)}</select></label><span>Drag across a damaged area to mark it</span></div>
@@ -259,7 +253,7 @@ export default function InspectionWorkspace() {
           </div>
           <div className="findings-panel">
             <div className="findings-header"><div><span>FINDINGS</span><strong>{findings.length}</strong></div><button className="btn secondary" onClick={analyzePhoto} disabled={detecting || !file}>{detecting ? <LoaderCircle className="spin" size={15} /> : <ScanLine size={15} />}{detecting ? 'Checking…' : 'Run model'}</button></div>
-            <div className="demo-mode-control"><div><b>{model?.ready ? 'Manual Demo Mode' : 'Manual Review Mode'}</b><span>{model?.ready ? 'Use your uploaded photo and draw findings. No model output is simulated.' : 'Draw findings on your uploaded photo. No model output is simulated.'}</span></div><button className="btn secondary" onClick={startDemoMode} disabled={!file}>{model?.ready ? 'Start Demo Mode' : 'Use manual review'}</button></div>
+            <div className="demo-mode-control"><div><b>{demoMode ? 'Manual Demo Mode active' : model?.ready ? 'Manual Demo Mode' : 'Manual Review Mode'}</b><span>No model output is simulated. Findings are drawn by the inspector on this photo.</span></div><button className="btn secondary" onClick={startDemoMode} disabled={!file || demoMode}>{demoMode ? 'Demo Mode active' : model?.ready ? 'Start Demo Mode' : 'Use manual review'}</button></div>
             {!findings.length ? <div className="empty findings-empty"><ScanLine size={20} /><b>No findings yet</b><span>Run the model or draw a region on the photo. A no-damage result can also be verified.</span><button className="btn secondary" onClick={() => { setDemoMode(false); setForm(current => ({ ...current, damage_type: 'No visible damage', severity: 1, extent_m2: 0, estimated_cost: 0 })); setNotice('Inspector verified no visible damage. No model detection was reported.'); setFindings([{ class_name: 'No visible damage', confidence: 0, bbox: { x1: 0, y1: 0, x2: 0, y2: 0 }, accepted: true, source: 'manual', estimated_length_m: 0, estimated_width_m: 0 }]) }}>Verify no visible damage</button></div> : <div className="finding-list">{findings.map((finding, index) => <article className="finding-editor" key={`${index}-${finding.bbox.x1}`}>
               <div className="finding-heading"><span>REGION {String(index + 1).padStart(2, '0')} · {finding.source === 'ai' ? 'MODEL CANDIDATE' : demoMode ? 'DEMO ANNOTATION' : 'MANUAL'}</span><button className="icon-btn" aria-label={`Remove finding ${index + 1}`} onClick={() => setFindings(items => items.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={15} /></button></div>
               <label>Damage type<select value={finding.class_name} onChange={event => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, class_name: event.target.value } : item))}>{damageTypes.map(type => <option key={type}>{type}</option>)}{!damageTypes.includes(finding.class_name) && <option>{finding.class_name}</option>}</select></label>
@@ -268,27 +262,30 @@ export default function InspectionWorkspace() {
               <div className="finding-actions"><button className={`status-choice ${finding.accepted ? 'selected' : ''}`} onClick={() => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, accepted: true } : item))}><Check size={14} /> Accept</button><button className={`status-choice ${!finding.accepted ? 'selected reject' : ''}`} onClick={() => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, accepted: false } : item))}>Reject</button></div>
             </article>)}</div>}
             <button className={`btn ${drawingEnabled ? 'primary' : 'secondary'} full`} onClick={() => { setDrawingEnabled(true); setNotice('Drawing tool active. Drag across the uploaded photo to add a finding.'); annotationRef.current?.focus(); }}><Plus size={15} /> {drawingEnabled ? 'Drawing mode active' : 'Add finding'}</button>
+            <div className="review-fields form-grid">
+              <span className="workspace-subhead span-2">INSPECTION DETAILS</span>
+              <label>Road name *<input value={form.road_name} onChange={event => setForm({ ...form, road_name: event.target.value })} placeholder="Road or route name" required /></label>
+              <label>Location / ward *<input value={form.locality} onChange={event => setForm({ ...form, locality: event.target.value })} placeholder="Area, city or ward" required /></label>
+              <label>Inspection date *<input type="date" value={form.inspection_date} onChange={event => setForm({ ...form, inspection_date: event.target.value })} required /></label>
+              <label>Severity · {form.severity}/5<input type="range" min="1" max="5" value={form.severity} onChange={event => setForm({ ...form, severity: Number(event.target.value) })} /></label>
+              <label>Extent · {form.extent_m2.toFixed(2)} m²<input type="number" min="0" step="0.05" value={form.extent_m2} onChange={event => setForm({ ...form, extent_m2: Math.max(0, Number(event.target.value)) })} /></label>
+              <label>Traffic · {form.traffic}/5<input type="range" min="1" max="5" value={form.traffic} onChange={event => setForm({ ...form, traffic: Number(event.target.value) })} /></label>
+              <label>Location impact · {form.proximity}/5<input type="range" min="0" max="5" value={form.proximity} onChange={event => setForm({ ...form, proximity: Number(event.target.value) })} /></label>
+              <label>Days awaiting repair<input type="number" min="0" value={form.days_pending} onChange={event => setForm({ ...form, days_pending: Math.max(0, Number(event.target.value)) })} /></label>
+              <label>Repair estimate (INR)<input type="number" min="0" step="500" value={form.estimated_cost} onChange={event => setForm({ ...form, estimated_cost: Math.max(0, Number(event.target.value)) })} /></label>
+              <label>Latitude<input type="number" min="-90" max="90" step="any" value={form.latitude} onChange={event => setForm({ ...form, latitude: event.target.value })} placeholder="Optional" /></label>
+              <label>Longitude<input type="number" min="-180" max="180" step="any" value={form.longitude} onChange={event => setForm({ ...form, longitude: event.target.value })} placeholder="Optional" /></label>
+              <label className="span-2">Inspector notes<textarea rows={3} value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} placeholder="Weather, lane direction, nearby landmark…" /></label>
+            </div>
           </div>
         </div>
-        <div className="wizard-actions"><button className="btn secondary" onClick={() => setStep(0)}><ChevronLeft size={16} /> Back to evidence</button><button className="btn primary" onClick={() => { setError(''); setStep(2) }}>Continue to verification <ChevronRight size={16} /></button></div>
+        <div className="wizard-actions"><button className="btn secondary" onClick={() => setStep(0)}><ChevronLeft size={16} /> Back to photo</button><button className="btn primary" disabled={!form.road_name.trim() || !form.locality.trim() || !form.inspection_date} onClick={() => { setError(''); setStep(2) }}>Continue to verification <ChevronRight size={16} /></button></div>
       </section>}
 
       {step === 2 && <section className="wizard-panel">
         <div className="panel-head"><div><span>STEP 03 · VERIFIED INPUTS</span><h2>Set repair factors</h2><p>Priority is a planning aid, not an engineering standard. Confirm each field.</p></div></div>
-        <div className="verification-grid">
-          <div className="form-grid">
-            <label>Primary damage type<select value={form.damage_type} onChange={event => setForm({ ...form, damage_type: event.target.value })}>{damageTypes.map(type => <option key={type}>{type}</option>)}</select></label>
-            <label>Inspection date<input type="date" value={form.inspection_date} onChange={event => setForm({ ...form, inspection_date: event.target.value })} /></label>
-            <label>Severity · {form.severity}/5<input type="range" min="1" max="5" value={form.severity} onChange={event => setForm({ ...form, severity: Number(event.target.value) })} /></label>
-            <label>Damage extent · {form.extent_m2.toFixed(2)} m²<input type="number" min="0" step="0.05" value={form.extent_m2} onChange={event => setForm({ ...form, extent_m2: Math.max(0, Number(event.target.value)) })} /></label>
-            <label>Traffic exposure · {form.traffic}/5<input type="range" min="1" max="5" value={form.traffic} onChange={event => setForm({ ...form, traffic: Number(event.target.value) })} /></label>
-            <label>Location impact · {form.proximity}/5<input type="range" min="0" max="5" value={form.proximity} onChange={event => setForm({ ...form, proximity: Number(event.target.value) })} /></label>
-            <label>Days awaiting repair<input type="number" min="0" value={form.days_pending} onChange={event => setForm({ ...form, days_pending: Math.max(0, Number(event.target.value)) })} /></label>
-            <label>Estimated repair cost (INR)<input type="number" min="0" step="500" value={form.estimated_cost} onChange={event => setForm({ ...form, estimated_cost: Math.max(0, Number(event.target.value)) })} /></label>
-            <label>Latitude<input type="number" min="-90" max="90" step="any" value={form.latitude} onChange={event => setForm({ ...form, latitude: event.target.value })} placeholder="Optional" /></label>
-            <label>Longitude<input type="number" min="-180" max="180" step="any" value={form.longitude} onChange={event => setForm({ ...form, longitude: event.target.value })} placeholder="Optional" /></label>
-            <label className="span-2">Inspector notes<textarea rows={3} value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} /></label>
-          </div>
+        <div className="verification-summary">
+          <dl><dt>Road</dt><dd>{form.road_name}</dd><dt>Location</dt><dd>{form.locality}</dd><dt>Date</dt><dd>{form.inspection_date}</dd><dt>Primary finding</dt><dd>{form.damage_type}</dd><dt>Severity / extent</dt><dd>{form.severity}/5 · {form.extent_m2.toFixed(2)} m²</dd><dt>Repair estimate</dt><dd>₹{form.estimated_cost.toLocaleString('en-IN')}</dd></dl>
           <aside className="priority-breakdown"><span>PRIORITY PREVIEW</span><strong className={`priority-number ${level.toLowerCase()}`}>{score}<small>/100</small></strong><b>{level} priority</b><div>{Object.entries(factors).map(([name, value]) => <div className="factor-row" key={name}><span>{({ severity: 'Severity', extent: 'Damage extent', traffic: 'Traffic exposure', proximity: 'Location impact', pending: 'Pending time' } as Record<string, string>)[name]}</span><b>{value.toFixed(1)}</b></div>)}</div><small>Weights: severity 35%, extent 25%, traffic 25%, location 10%, pending time 5%. Extent contribution caps at 2 m².</small></aside>
         </div>
         <div className="wizard-actions"><button className="btn secondary" onClick={() => setStep(1)}><ChevronLeft size={16} /> Back to findings</button><button className="btn primary" onClick={() => { setError(''); setStep(3) }}>Review verified record <ChevronRight size={16} /></button></div>
