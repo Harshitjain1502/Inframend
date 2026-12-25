@@ -1,0 +1,11 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+sqlalchemy==2.0.41
+pydantic==2.11.5
+python-multipart==0.0.20
+Pillow==10.1.0
+ultralytics==8.3.155
+opencv-python-headless==4.11.0.86
+reportlab==4.4.1
+pytest==8.3.5
+httpx==0.28.1
