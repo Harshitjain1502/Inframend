@@ -60,6 +60,7 @@ import {
   DashboardContent,
   DetailContent,
   HistoryContent,
+  HomeContent,
   PriorityContent,
   ReportsContent,
 } from "./OperationalPages";
@@ -205,7 +206,7 @@ function PublicNav() {
   );
 }
 
-function Home() {
+export function LegacyHome() {
   const [demoPlaying, setDemoPlaying] = useState(true);
   const [replayKey, setReplayKey] = useState(0);
   const [demoStage, setDemoStage] = useState(0);
@@ -436,6 +437,41 @@ function Home() {
             Create inspection <ArrowRight size={17} />
           </NavLink>
         </motion.section>
+      </main>
+    </>
+  );
+}
+
+function Home() {
+  const [playing, setPlaying] = useState(true);
+  const [replayKey, setReplayKey] = useState(0);
+  return (
+    <>
+      <PublicNav />
+      <main className="home-page field-home">
+        <section className="home-intro">
+          <div className="home-intro-copy">
+            <span className="eyebrow">INFRASTRUCTURE OPERATIONS</span>
+            <h1>Road inspection &amp; repair planning.</h1>
+            <p>Record road evidence, verify damage and plan repairs against the available budget.</p>
+            <div className="hero-actions">
+              <NavLink to="/inspections/new" className="btn primary">Start inspection <ArrowRight size={16} /></NavLink>
+              <NavLink to="/history" className="btn secondary">View inspections</NavLink>
+            </div>
+          </div>
+          <section className="home-model-preview" aria-label="Illustrative road model">
+            <div className="home-model-head">
+              <span>SIMULATION · NOT LIVE INSPECTION DATA</span>
+              <div>
+                <button className="icon-btn" type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause road model" : "Play road model"} title={playing ? "Pause road model" : "Play road model"}>{playing ? <Pause size={14} /> : <Play size={14} />}</button>
+                <button className="icon-btn" type="button" onClick={() => { setReplayKey(value => value + 1); setPlaying(true); }} aria-label="Replay road model" title="Replay road model"><RotateCcw size={14} /></button>
+              </div>
+            </div>
+            <div className="home-model-canvas"><Suspense fallback={<div className="scene-fallback">Loading road model…</div>}><RoadScene playing={playing} replayKey={replayKey} /></Suspense></div>
+            <p>Illustrative 3D model · no road record is being scanned</p>
+          </section>
+        </section>
+        <HomeContent />
       </main>
     </>
   );

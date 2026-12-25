@@ -14,11 +14,13 @@ function ErrorState({ message }: { message: string }) {
 function InspectionTable({ rows }: { rows: Inspection[] }) {
   const navigate = useNavigate()
   if (!rows.length) return <div className="empty"><Search size={20} /><h3>No inspections match</h3><p>Clear a filter or create a new inspection.</p></div>
-  return <div className="table-scroll"><table><thead><tr><th>Inspection</th><th>Road / area</th><th>Damage</th><th>Priority</th><th>Estimate</th><th>Status</th><th /></tr></thead><tbody>
+  return <div className="table-scroll"><table><thead><tr><th>Inspection</th><th>Road / area</th><th>Date</th><th>Damage</th><th>Severity</th><th>Priority</th><th>Estimate</th><th>Status</th><th /></tr></thead><tbody>
     {rows.map(record => <tr key={record.id} onClick={() => navigate(`/inspections/${record.id}`)} className="clickable-row">
       <td><b>{record.id}</b>{record.is_demo && <small className="demo-tag">DEMO</small>}</td>
       <td>{record.road_name}<small className="table-subline">{record.locality || 'Location not specified'}</small></td>
+      <td>{record.inspection_date}</td>
       <td>{record.damage_type}</td>
+      <td>{record.severity}/5</td>
       <td><span className={`badge ${record.priority_level.toLowerCase()}`}>{record.priority_score.toFixed(1)} · {record.priority_level}</span></td>
       <td>₹{record.estimated_cost.toLocaleString('en-IN')}</td>
       <td><span className={`status-badge ${record.status.toLowerCase().replace(' ', '-')}`}>{record.status}</span></td>
@@ -148,4 +150,26 @@ export function ReportsContent() {
     <div className="reports-toolbar"><div><span>REPORT EXPORTS</span><p>Exports contain saved records and inspector-entered findings.</p></div><a className="btn primary" href={`${API}/api/reports/inspections.csv`}><Download size={15} /> Download inspection CSV</a></div>
     {error ? <ErrorState message={error instanceof Error ? error.message : 'Could not load report records.'} /> : isLoading ? <div className="panel skeleton tall" /> : <section className="panel table-panel"><div className="panel-head"><div><span>{data.length} SAVED RECORDS</span><h2>Inspection report register</h2></div></div><InspectionTable rows={data} /></section>}
   </>
+}
+
+export function HomeContent() {
+  const { data = [], isLoading, error } = useQuery({ queryKey: ['home-recent'], queryFn: () => api<Inspection[]>('/api/inspections?limit=200') })
+  const recent = useMemo(() => [...data].sort((a, b) => (b.created_at || b.inspection_date).localeCompare(a.created_at || a.inspection_date)), [data])
+  const featured = recent.find(record => !!record.original_image) || recent[0]
+  if (error) return <ErrorState message={error instanceof Error ? error.message : 'Could not load saved inspections.'} />
+  return <section className="home-records">
+    <div className="home-register">
+      <div className="home-section-head"><div><span>INSPECTION REGISTER</span><h2>Recent inspections</h2></div><NavLink to="/history">View inspections</NavLink></div>
+      {isLoading ? <div className="skeleton tall" /> : <InspectionTable rows={recent.slice(0, 6)} />}
+    </div>
+    <aside className="home-record-preview">
+      <div className="home-section-head"><div><span>RECORD PREVIEW</span><h2>{featured ? featured.road_name : 'No saved record'}</h2></div></div>
+      {featured ? <>
+        {featured.original_image ? <img src={`${API}${featured.original_image}`} alt={`Saved road photo for ${featured.road_name}`} /> : <div className="home-preview-empty"><FileBarChart size={20} /><span>No photo attached to this sample record</span></div>}
+        <dl><dt>Area</dt><dd>{featured.locality || 'Not specified'}</dd><dt>Inspected</dt><dd>{featured.inspection_date}</dd><dt>Finding</dt><dd>{featured.damage_type}</dd><dt>Severity</dt><dd>{featured.severity}/5</dd><dt>Status</dt><dd>{featured.status}</dd></dl>
+        {featured.is_demo && <small className="demo-disclosure">DEMO DATA · fictional sample record</small>}
+        <NavLink className="record-open" to={`/inspections/${featured.id}`}>Open inspection details <ArrowUpRight size={14} /></NavLink>
+      </> : <div className="home-preview-empty"><span>Inspection records will appear here after they are saved.</span><NavLink to="/inspections/new">Start an inspection</NavLink></div>}
+    </aside>
+  </section>
 }

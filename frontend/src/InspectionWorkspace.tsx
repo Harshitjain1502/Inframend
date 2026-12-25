@@ -17,6 +17,7 @@ export default function InspectionWorkspace() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const imageRef = useRef<HTMLImageElement>(null)
+  const annotationRef = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(0)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
@@ -25,6 +26,7 @@ export default function InspectionWorkspace() {
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 })
   const [findings, setFindings] = useState<DraftFinding[]>([])
   const [drawing, setDrawing] = useState<{ start: DrawPoint; current: DrawPoint } | null>(null)
+  const [drawingEnabled, setDrawingEnabled] = useState(false)
   const [model, setModel] = useState<ModelStatus | null>(null)
   const [demoMode, setDemoMode] = useState(false)
   const [detecting, setDetecting] = useState(false)
@@ -86,6 +88,7 @@ export default function InspectionWorkspace() {
     setOriginal('')
     setAnnotated('')
     setFindings([])
+    setDrawingEnabled(false)
   }
 
   async function persistPhoto() {
@@ -163,16 +166,17 @@ export default function InspectionWorkspace() {
     setFindings(current => [...current, newFinding])
     setForm(current => ({ ...current, extent_m2: Math.round((current.extent_m2 + newFinding.estimated_length_m * newFinding.estimated_width_m) * 100) / 100 }))
     setDrawing(null)
+    setDrawingEnabled(false)
   }
 
-  async function saveInspection() {
+  async function saveInspection(status: 'Pending' | 'Verified') {
     if (saving) return
     if (!file || !form.road_name.trim() || !form.locality.trim() || !form.inspection_date) {
       setError('Photo, road name, location and inspection date are required.')
       setStep(0)
       return
     }
-    if (!findings.some(item => item.accepted)) {
+    if (status === 'Verified' && !findings.some(item => item.accepted)) {
       setError('Add and accept at least one finding, or record a verified no-damage result.')
       setStep(1)
       return
@@ -191,7 +195,7 @@ export default function InspectionWorkspace() {
         annotated_image: annotated || null,
         detections: findings,
         is_demo: demoMode,
-        status: 'Verified',
+        status,
       }
       const saved = await api<{ id: string }>('/api/inspections', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       await queryClient.invalidateQueries({ queryKey: ['stats'] })
@@ -239,7 +243,7 @@ export default function InspectionWorkspace() {
             <label className="span-2">Inspector notes<textarea value={form.notes} onChange={event => setForm({ ...form, notes: event.target.value })} placeholder="Weather, lane direction, nearby landmark…" rows={3} /></label>
           </div>
         </div>
-        <div className="wizard-actions"><span className="field-note">* Required before verification</span><button className="btn primary" disabled={!file || !form.road_name.trim() || !form.locality.trim() || !form.inspection_date} onClick={() => setStep(1)}>Continue to findings <ChevronRight size={16} /></button></div>
+        <div className="wizard-actions"><button className="btn secondary" disabled={!file || !form.road_name.trim() || !form.locality.trim() || !form.inspection_date || saving} onClick={() => saveInspection('Pending')}>Save draft</button><span className="field-note">* Photo, road, location and date required</span><button className="btn primary" disabled={!file || !form.road_name.trim() || !form.locality.trim() || !form.inspection_date} onClick={() => setStep(1)}>Continue to findings <ChevronRight size={16} /></button></div>
       </section>}
 
       {step === 1 && <section className="wizard-panel">
@@ -247,7 +251,7 @@ export default function InspectionWorkspace() {
         <div className="findings-layout">
           <div>
             <div className="annotation-tools"><label>Finding type<select value={form.damage_type} onChange={event => setForm({ ...form, damage_type: event.target.value })}>{damageTypes.map(type => <option key={type}>{type}</option>)}</select></label><span>Drag across a damaged area to mark it</span></div>
-            <div className="annotation-stage" onPointerDown={event => { if (event.button !== 0) return; const start = pointFromEvent(event); setDrawing({ start, current: start }); event.currentTarget.setPointerCapture(event.pointerId) }} onPointerMove={event => { if (!drawing) return; const currentPoint = pointFromEvent(event); setDrawing(current => current ? { ...current, current: currentPoint } : null) }} onPointerUp={event => finishFinding(pointFromEvent(event))}>
+            <div ref={annotationRef} tabIndex={0} aria-label="Road photo annotation area" className={`annotation-stage ${drawingEnabled ? 'drawing-enabled' : ''}`} onPointerDown={event => { if (!drawingEnabled || event.button !== 0) return; const start = pointFromEvent(event); setDrawing({ start, current: start }); event.currentTarget.setPointerCapture(event.pointerId) }} onPointerMove={event => { if (!drawingEnabled || !drawing) return; const currentPoint = pointFromEvent(event); setDrawing(current => current ? { ...current, current: currentPoint } : null) }} onPointerUp={event => drawingEnabled && finishFinding(pointFromEvent(event))}>
               {preview && <img ref={imageRef} src={annotated ? `${API}${annotated}` : preview} alt="Road photo with verified regions" onLoad={event => setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />}
               {findings.map((finding, index) => <div key={`${index}-${finding.bbox.x1}`} className={`annotation-box ${finding.accepted ? 'accepted' : 'rejected'} ${finding.source === 'ai' ? 'model-box' : 'manual-box'}`} style={findingStyle(finding)}><span>{finding.class_name}</span></div>)}
               {drawing && <div className="annotation-box drawing-box" style={{ left: `${Math.min(drawing.start.x, drawing.current.x) * 100}%`, top: `${Math.min(drawing.start.y, drawing.current.y) * 100}%`, width: `${Math.abs(drawing.current.x - drawing.start.x) * 100}%`, height: `${Math.abs(drawing.current.y - drawing.start.y) * 100}%` }} />}
@@ -263,7 +267,7 @@ export default function InspectionWorkspace() {
               <div className="dimension-grid"><label>Length (m)<input type="number" min="0" step="0.01" value={finding.estimated_length_m} onChange={event => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, estimated_length_m: Number(event.target.value) } : item))} /></label><label>Width (m)<input type="number" min="0" step="0.01" value={finding.estimated_width_m} onChange={event => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, estimated_width_m: Number(event.target.value) } : item))} /></label></div>
               <div className="finding-actions"><button className={`status-choice ${finding.accepted ? 'selected' : ''}`} onClick={() => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, accepted: true } : item))}><Check size={14} /> Accept</button><button className={`status-choice ${!finding.accepted ? 'selected reject' : ''}`} onClick={() => setFindings(items => items.map((item, itemIndex) => itemIndex === index ? { ...item, accepted: false } : item))}>Reject</button></div>
             </article>)}</div>}
-            <button className="btn secondary full" onClick={() => setNotice('Draw a region on the uploaded photo to add a manual finding.')}><Plus size={15} /> Add a finding by drawing</button>
+            <button className={`btn ${drawingEnabled ? 'primary' : 'secondary'} full`} onClick={() => { setDrawingEnabled(true); setNotice('Drawing tool active. Drag across the uploaded photo to add a finding.'); annotationRef.current?.focus(); }}><Plus size={15} /> {drawingEnabled ? 'Drawing mode active' : 'Add finding'}</button>
           </div>
         </div>
         <div className="wizard-actions"><button className="btn secondary" onClick={() => setStep(0)}><ChevronLeft size={16} /> Back to evidence</button><button className="btn primary" onClick={() => { setError(''); setStep(2) }}>Continue to verification <ChevronRight size={16} /></button></div>
@@ -294,7 +298,7 @@ export default function InspectionWorkspace() {
         <div className="panel-head"><div><span>STEP 04 · SAVE</span><h2>Confirm inspection record</h2><p>The record will be saved as Verified with its image and accepted findings.</p></div></div>
         <div className="save-summary"><div><span>Road</span><b>{form.road_name}</b></div><div><span>Location</span><b>{form.locality}</b></div><div><span>Inspection date</span><b>{form.inspection_date}</b></div><div><span>Findings</span><b>{findings.filter(item => item.accepted).length} accepted · {findings.filter(item => !item.accepted).length} rejected</b></div><div><span>Priority</span><b>{score} · {level}</b></div><div><span>Repair estimate</span><b>₹{form.estimated_cost.toLocaleString('en-IN')}</b></div></div>
         {demoMode && <p className="demo-disclosure">DEMO RECORD · Inspector-drawn findings on your uploaded photo. No inference or confidence score was simulated.</p>}
-        <div className="wizard-actions"><button className="btn secondary" onClick={() => setStep(2)}><ChevronLeft size={16} /> Back to factors</button><button className="btn primary" onClick={saveInspection} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}{saving ? 'Saving…' : 'Save verified inspection'}</button></div>
+        <div className="wizard-actions"><button className="btn secondary" onClick={() => setStep(2)}><ChevronLeft size={16} /> Back to factors</button><button className="btn secondary" onClick={() => saveInspection('Pending')} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : null}Save draft</button><button className="btn primary" onClick={() => saveInspection('Verified')} disabled={saving}>{saving ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}{saving ? 'Saving…' : 'Verify inspection'}</button></div>
       </section>}
     </div>
   )
