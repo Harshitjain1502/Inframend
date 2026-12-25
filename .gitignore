@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+roadfix.db
+uploads/*
+!uploads/.gitkeep
+frontend/.env
+frontend/.env.local
+*.log
+reference/
