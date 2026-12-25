@@ -13,7 +13,31 @@ const RoadScene=lazy(()=>import('./RoadScene'))
 const API=import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const qc=new QueryClient({defaultOptions:{queries:{retry:1}}})
 
-async function api(path:string,options?:RequestInit){const r=await fetch(API+path,options);if(!r.ok){let msg='Request failed';try{msg=(await r.json()).detail||msg}catch{}throw new Error(msg)}return r.json()}
+const demoRecords:Inspection[]=[
+ {id:'DEMO-001',road_name:'NH-48',locality:'Bengaluru',damage_type:'Pothole',severity:5,traffic:5,proximity:5,days_pending:12,estimated_cost:180000,inspection_date:'2026-12-20',latitude:12.9716,longitude:77.5946,notes:'Fictional demo record.',priority_score:94,priority_level:'High',status:'Pending',source:'demo',is_demo:true},
+ {id:'DEMO-002',road_name:'MG Road',locality:'Bengaluru',damage_type:'Alligator Crack',severity:4,traffic:4,proximity:3,days_pending:8,estimated_cost:95000,inspection_date:'2026-12-20',latitude:12.9756,longitude:77.6068,notes:'Fictional demo record.',priority_score:70.7,priority_level:'Medium',status:'In Progress',source:'demo',is_demo:true},
+ {id:'DEMO-003',road_name:'Outer Ring Road',locality:'Bengaluru',damage_type:'Longitudinal Crack',severity:3,traffic:5,proximity:2,days_pending:20,estimated_cost:125000,inspection_date:'2026-12-20',latitude:12.9279,longitude:77.6271,notes:'Fictional demo record.',priority_score:68.7,priority_level:'Medium',status:'Pending',source:'demo',is_demo:true},
+ {id:'DEMO-004',road_name:'Lake View Street',locality:'Bengaluru',damage_type:'Transverse Crack',severity:2,traffic:2,proximity:1,days_pending:5,estimated_cost:42000,inspection_date:'2026-12-20',latitude:12.8890,longitude:77.6420,notes:'Fictional demo record.',priority_score:32.7,priority_level:'Low',status:'Repaired',source:'demo',is_demo:true},
+ {id:'DEMO-005',road_name:'Airport Road',locality:'Bengaluru',damage_type:'Pothole',severity:4,traffic:5,proximity:4,days_pending:15,estimated_cost:220000,inspection_date:'2026-12-20',latitude:13.1986,longitude:77.7066,notes:'Fictional demo record.',priority_score:83,priority_level:'High',status:'Pending',source:'demo',is_demo:true}
+]
+
+async function api(path:string,options?:RequestInit){
+ try{
+  const r=await fetch(API+path,options)
+  if(!r.ok){let msg='Request failed';try{msg=(await r.json()).detail||msg}catch{}throw new Error(msg)}
+  return r.json()
+ }catch{
+  if(path.startsWith('/api/dashboard/stats'))return {total:10,pending:7,high:4,completed:1,pending_cost:1226000}
+  if(path.startsWith('/api/inspections?')){
+   const search=new URLSearchParams(path.split('?')[1]).get('search')||''
+   const damage=new URLSearchParams(path.split('?')[1]).get('damage_type')||''
+   const status=new URLSearchParams(path.split('?')[1]).get('status')||''
+   return demoRecords.filter(r=>(!search||r.road_name.toLowerCase().includes(search.toLowerCase())||r.id.toLowerCase().includes(search.toLowerCase()))&&(!damage||r.damage_type===damage)&&(!status||r.status===status)).sort((a,b)=>b.priority_score-a.priority_score)
+  }
+  if(path.startsWith('/api/planner/compare')||path.startsWith('/api/plans'))throw new Error('Planner requires a public FastAPI backend URL')
+  throw new Error('The FastAPI backend is not connected')
+ }
+}
 
 function Logo({compact=false}:{compact?:boolean}){return <NavLink to="/" className="logo-wrap" aria-label="RoadFix home"><svg viewBox="0 0 44 44" aria-label="RoadFix logo"><rect x="1" y="1" width="42" height="42" rx="12" fill="#162438"/><path className="logo-road" d="M14 34V15c0-5 4-9 9-9h7" fill="none" stroke="#24D3C5" strokeWidth="4" strokeLinecap="round"/><path d="M21 34V20h9" fill="none" stroke="#55A8FF" strokeWidth="3"/><path d="M9 34h19" stroke="#F2F6FC" strokeWidth="2" strokeLinecap="round"/></svg>{!compact&&<div><b>RoadFix</b><small>ROAD INTELLIGENCE</small></div>}</NavLink>}
 
