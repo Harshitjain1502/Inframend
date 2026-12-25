@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
-from app.main import Session, Inspection, StatusHistory
+from app.main import Session, Inspection, StatusHistory, priority
 
 records=[
 ("NH-48","Pothole",5,5,5,12,180000,12.9716,77.5946,"Pending","Bengaluru"),
@@ -19,8 +19,9 @@ db=Session()
 for i,(road,damage,severity,traffic,prox,days,cost,lat,lon,status,locality) in enumerate(records,1):
     iid=f"DEMO-{i:03d}"
     if db.query(Inspection).filter(Inspection.id==iid).first(): continue
-    score=40*(severity/5)+30*(traffic/5)+20*(prox/5)+10*(min(days,30)/30)
-    level="High" if score>=75 else "Medium" if score>=50 else "Low"
-    db.add(Inspection(id=iid,road_name=road,locality=locality,damage_type=damage,severity=severity,traffic=traffic,proximity=prox,days_pending=days,estimated_cost=cost,inspection_date="2026-12-20",latitude=lat,longitude=lon,notes="Fictional demo record for project demonstration.",original_image="",priority_score=round(score,1),priority_level=level,status=status,source="demo",is_demo=True))
-    db.add(StatusHistory(inspection_id=iid,status=status))
-db.commit(); db.close(); print("Seeded 10 fictional RoadFix records")
+    extent=round(0.15*severity,2)
+    score_result=priority(severity,traffic,prox,days,extent)
+    normalized_status={"In Progress":"Assigned","Repaired":"Completed"}.get(status,status)
+    db.add(Inspection(id=iid,road_name=road,locality=locality,damage_type=damage,severity=severity,extent_m2=extent,traffic=traffic,proximity=prox,days_pending=days,estimated_cost=cost,inspection_date="2026-12-20",latitude=lat,longitude=lon,notes="Fictional demo record for project demonstration. No inspection photo is attached to this sample.",original_image="",priority_score=score_result["score"],priority_level=score_result["level"],status=normalized_status,source="demo",is_demo=True))
+    db.add(StatusHistory(inspection_id=iid,status=normalized_status))
+db.commit(); db.close(); print("Seeded 10 fictional InfraMend demo records")
