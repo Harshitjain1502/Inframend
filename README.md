@@ -1,5 +1,14 @@
 # RoadFix — Road Intelligence & Maintenance Planner
 
+## GitHub deployment
+
+- Repository: https://github.com/Priyansh0506/InfraMend
+- GitHub Pages: https://priyansh0506.github.io/InfraMend/
+
+The frontend is automatically built and deployed by `.github/workflows/deploy-pages.yml`. Set the `VITE_API_URL` repository variable to the public HTTPS FastAPI URL for live database and AI operations. `render.yaml` provides a Render web-service configuration for the backend.
+
+## Project
+
 RoadFix combines road-damage inspection, inspector verification, transparent repair priority scoring and budget-aware maintenance planning.
 
 ## Architecture
